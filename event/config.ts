@@ -21,7 +21,6 @@ export const event: EventConfig = {
   startsAt: "2030-05-18T09:00:00-04:00",
   endsAt: "2030-05-19T18:00:00-04:00",
   timeZone: "America/New_York",
-  siteUrl: "https://noc.example.org",
   homeUrl: "https://www.example.org",
   scheduleUrl: "https://www.example.org/schedule",
   firewallName: "patchbay-core",

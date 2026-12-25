@@ -56,7 +56,7 @@ function Curl({ children }: { children: string }) {
 }
 
 const C = ({ children }: { children: string }) => <code className="text-emerald-300">{children}</code>;
-const at = (path: string) => `${event.siteUrl}${path}`;
+const at = (path: string) => `${location.origin}${path}`;
 const day = `fortios-${event.startsAt.slice(0, 10)}`;
 const inside = `${event.insideNetworks[0]}0.10`;
 
