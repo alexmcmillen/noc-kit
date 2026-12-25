@@ -1,0 +1,13 @@
+# Only the actions our workflows use. Packages are kept current by keep-current.yml,
+# because Dependabot does not read every package in bun.lock.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]

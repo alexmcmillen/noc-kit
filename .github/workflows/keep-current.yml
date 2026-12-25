@@ -1,0 +1,110 @@
+name: Keep current
+
+# Daily: look for known flaws, and ship a fix when there is one.
+# Tuesdays, or by hand: also update everything else inside package.json's ranges.
+# An update reaches main, and so the live site, only after every check in ci.yml
+# passed on that exact commit. A run that can't finish opens an issue.
+
+on:
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: keep-current
+
+jobs:
+  propose:
+    name: Look for flaws and updates
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      changed: ${{ steps.update.outputs.changed }}
+      flaws: ${{ steps.update.outputs.flaws }}
+      sha: ${{ steps.push.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - name: Update the lockfile
+        id: update
+        run: |
+          [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ "$(date -u +%u)" = 2 ] && export EVERYTHING=true
+          bun .github/keep-current.ts
+      # A plain ref and not a branch, so Cloudflare builds no preview of it.
+      - name: Save the update for checking
+        id: push
+        if: steps.update.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update packages" -- package.json bun.lock
+          git push --force origin HEAD:refs/keep-current/update
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  check:
+    name: Check the update
+    needs: propose
+    if: needs.propose.outputs.changed == 'true'
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ needs.propose.outputs.sha }}
+
+  publish:
+    name: Publish
+    needs: [propose, check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      checks: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SHA: ${{ needs.propose.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.propose.outputs.sha }}
+          fetch-depth: 2
+      - name: Move main to the checked commit
+        # Refused when main moved meanwhile. The next run starts over from there.
+        run: |
+          echo "PUSHED=$(date -u +%FT%TZ)" >> "$GITHUB_ENV"
+          git push origin "$SHA:refs/heads/main"
+      - name: Wait for Cloudflare to build and deploy it
+        if: hashFiles('wrangler.jsonc') != ''
+        run: |
+          for i in $(seq 60); do
+            sleep 15
+            result="$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/check-runs" --jq '[.check_runs[] | select(.app.slug == "cloudflare-workers-and-pages" and .started_at >= env.PUSHED)][0].conclusion // ""')"
+            [ "$result" = success ] && exit 0
+            [ -n "$result" ] && { echo "Cloudflare says: $result"; exit 1; }
+          done
+          echo "Cloudflare did not finish in 15 minutes"; exit 1
+
+  report:
+    name: Open an issue
+    needs: [propose, check, publish]
+    if: always() && (failure() || needs.propose.outputs.flaws != '')
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      FLAWS: ${{ needs.propose.outputs.flaws }}
+    steps:
+      - run: |
+          title="Packages need a look"
+          body="The update run stopped, and the live site was left as it was unless the last step says otherwise. Flaws with no fix yet: ${FLAWS:-none}. Details: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          open="$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')"
+          if [ -n "$open" ]; then gh issue edit "$open" --body "$body"
+          else gh issue create --title "$title" --body "$body" --assignee "$GITHUB_REPOSITORY_OWNER"; fi

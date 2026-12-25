@@ -1,0 +1,5 @@
+[install]
+# Only install versions published at least 3 days ago, in seconds.
+minimumReleaseAge = 259200
+# keep-current.yml lets a package skip the wait when its new version fixes a known flaw.
+minimumReleaseAgeExcludes = ["@types/bun", "typescript"]

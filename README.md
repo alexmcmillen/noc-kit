@@ -146,6 +146,8 @@ bun run typecheck
 bun run leak-check words.txt   # before you make a copy of this public
 ```
 
+`.github/workflows/keep-current.yml` looks for known flaws in the packages every day and updates everything on Tuesdays. An update reaches main only after all of these passed on it.
+
 ## License
 
 [Apache 2.0](LICENSE). Not made or endorsed by Fortinet; see [NOTICE](NOTICE).

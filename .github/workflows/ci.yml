@@ -2,6 +2,13 @@ name: ci
 on:
   push:
   pull_request:
+  # keep-current.yml runs all of this on an update before it reaches main.
+  workflow_call:
+    inputs:
+      ref:
+        description: The commit to check. Empty means the one that started the run.
+        type: string
+        default: ""
 permissions:
   contents: read
 jobs:
@@ -11,17 +18,38 @@ jobs:
       fail-fast: false
       matrix:
         run:
+          - bun audit
           - bun run typecheck
           - bun test
           - bun run leak-check
           - bun run sample && bun run archive && bunx wrangler deploy --dry-run --config wrangler.example.jsonc
     name: ${{ matrix.run }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: 1.4.5
+          bun-version-file: package.json
       - run: bun install --frozen-lockfile
       - run: ${{ matrix.run }}
+
+  pages:
+    runs-on: ubuntu-latest
+    name: pages render, on the sample conference
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run sample && bun run analyze && bun run build
+      - name: Open them in Chrome
+        run: |
+          bun run start > ../site.log 2>&1 &
+          for i in $(seq 60); do curl -s -o /dev/null http://127.0.0.1:3000/ && break; sleep 1; done
+          bun tools/check-pages.ts http://127.0.0.1:3000 || { tail -40 ../site.log; exit 1; }

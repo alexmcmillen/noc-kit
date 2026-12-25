@@ -5,6 +5,7 @@
   "description": "A conference NOC in public: FortiGate logs in, a live dashboard, a log search and a scavenger hunt out.",
   "license": "Apache-2.0",
   "type": "module",
+  "packageManager": "bun@1.4.5",
   "scripts": {
     "sample": "bun sample/generate.ts",
     "analyze": "bun analyzer/analyze.ts --final && bun analyzer/schedule-stats.ts --final && bun analyzer/movements.ts",
