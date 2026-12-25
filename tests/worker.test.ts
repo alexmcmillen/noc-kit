@@ -1,11 +1,14 @@
 import { expect, test } from "bun:test";
+import { event } from "../event/config";
 import app, { type Env } from "../worker/index";
+
+const INSIDE = `${event.insideNetworks[0]}0.7`.split(".").slice(0, 4).join(".");
 
 const files: Record<string, [string, string]> = {
   "/": ["text/html", "<title>front page</title>"],
   "/_data/telemetry.json": ["application/json", '{"conference_final":true}'],
   "/_data/days.json": ["application/json", '[{"name":"fortios-2030-05-18.log.gz","stem":"fortios-2030-05-18","bytes":3,"gz":true}]'],
-  "/_data/track/index.json": ["application/json", '{"generated_at":"x","by_ip":{"10.20.0.7":["02:00:00:00:00:01",5]},"by_name":{}}'],
+  "/_data/track/index.json": ["application/json", `{"generated_at":"x","by_ip":{"${INSIDE}":["02:00:00:00:00:01",5]},"by_name":{}}`],
   "/_data/track/device/020000000001.json": ["application/json", '{"mac":"02:00:00:00:00:01"}'],
   "/assets/a.js": ["text/javascript", "1"],
   "/video/a.mp4": ["video/mp4", "0123456789"],
@@ -43,7 +46,7 @@ test("tracker files answer only through the tracker", async () => {
     expect(text).not.toContain("by_ip");
     expect(text).not.toContain("02:00");
   }
-  expect(await (await get("/api/track?q=10.20.0.7")).json()).toMatchObject({ resolved: true, by: "ip", lease_ts: 5 });
+  expect(await (await get(`/api/track?q=${INSIDE}`)).json()).toMatchObject({ resolved: true, by: "ip", lease_ts: 5 });
   expect(await (await get("/api/track?q=02:00:00:00:00:09")).json()).toMatchObject({ resolved: false });
 });
 test("a missing script or block is a 404, not the front page", async () => {
