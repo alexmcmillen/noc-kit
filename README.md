@@ -19,8 +19,77 @@ When the conference is over, `bun run archive` turns the whole thing into an
 archive that still answers searches and still takes scavenger hunt scores, and
 fits on Cloudflare's free plan.
 
-It grew out of the network of a real hacker conference. The code is the same.
-The conference in this repo, Patch Bay, is made up, logs and all.
+It grew out of the site that ran at [HOPE 26](#where-it-comes-from-hope-26), a
+real hacker conference. The conference in this repo, Patch Bay, is made up: the
+people, the hotel and every log line.
+
+![The front page: the conference name, a scavenger hunt leaderboard and the final numbers](docs/images/front-page.png)
+
+## What it looks like
+
+All of these show the made-up conference.
+
+**The dashboard.** Bandwidth and attendance, read from the firewall's own log.
+
+![Two charts, bandwidth since power-on and devices per day, above four totals](docs/images/charts.png)
+
+**Log search.** Every raw line, searchable. In the archive the search runs in
+the visitor's browser.
+
+![Search results for rogue-ap-detected, with the match marked in each raw log line](docs/images/log-search.png)
+
+**The scavenger hunt.** The answers are in the logs, so playing teaches people
+to read them.
+
+![Two hunt questions with an answer box, a check button and a hint](docs/images/scavenger-hunt.png)
+
+**The tracker.** Where one device went, from the access points it joined.
+
+![A floor map with a dashed line between two rooms and a playback slider](docs/images/tracker.png)
+
+## Where it comes from: HOPE 26
+
+[HOPE](https://www.hope.net) is the Hackers On Planet Earth conference. HOPE 26
+ran from August 14 to 16, 2026, at the New Yorker Hotel in New York. The
+volunteers who ran its network put the whole thing on one firewall in monitor
+mode, logged everything, blocked almost nothing, and published the logs while
+the conference was still going. The site was built live during those days,
+against the logs as they came in.
+
+At the closing ceremonies the network team showed what the logs had to say, in a
+talk called **"We saw what you did there."** The slides were a page of the site
+and read their numbers from the same API that everybody else could use.
+
+[![The first slide: HOPE 26 Network Operations Center, We saw what you did there, 1,781 devices, 2,579,398 log events, 132 countries](docs/images/hope26-closing-slide.png)](https://noc.hope.net/slides)
+
+[Go through the slides](https://noc.hope.net/slides), or
+[look around the site](https://noc.hope.net).
+
+| HOPE 26 in numbers | |
+| --- | --- |
+| Devices on the network | 1,781 |
+| Log events | 2,579,398 |
+| Data moved | 1.09 TB, over a 1 Gbps line |
+| Countries talked to | 132 |
+| Access points | 25 |
+| Scavenger hunt | 225 questions, 7,405 points |
+
+What the talk was about is also why this kit exists:
+
+- **Every conference network sees this much.** Which rooms your phone was in,
+  and which names it looked up, sit in the logs of any network like it. Showing
+  people their own trail explains that better than a warning does.
+- **Publish the data, not only the conclusions.** The team accused a
+  device of taking orders from malware, and it was a VPN app trying out its
+  servers. It also nearly reported its own DHCP server as an attacker. Both mistakes went up on the
+  site, where anyone could check the work.
+- **A random hardware address is not a disguise.** 85 percent of the devices
+  used one. A phone that keeps announcing the same name, or keeps the same
+  random address all weekend, still leaves one trail.
+
+HOPE has a tradition of publishing raw network data, and HOPE 26 published its
+logs as they were. This kit starts out more careful than that: see
+[People's data](#peoples-data).
 
 ## Look at it first
 

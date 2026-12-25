@@ -46,6 +46,10 @@ export type CopyKey =
   | "beacons"
   /** End of the note on how rooms were counted. */
   | "rooms"
+  /** After the count of other people's access points. */
+  | "airspace"
+  /** The name used in "Meanwhile ... has logged exactly N IPv6 sessions". */
+  | "ipv6"
   /** Front page and tracker page: what the tracker is. */
   | "tracker"
   /** Tracker page: extra points under "Read this first". */
@@ -88,6 +92,8 @@ export type EventConfig = {
   wiredInterface?: string;
   /** Your own network names. Masking replaces every other one, because phones are often named after people. */
   networks?: string[];
+  /** How many access points you put up. Left out: as many as `accessPoints` lists. */
+  accessPointsDeployed?: number;
   /** More than this many devices in 15 minutes marks an access point as hot. */
   hotAccessPoint: number;
 

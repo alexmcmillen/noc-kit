@@ -157,8 +157,8 @@ zgrep 'action="deny"' fortios-*`}</Curl>
             </ul>
             <p>
               Answer: <C>{"{ matches: [{file, text}], cursor, done, scanned_bytes, matched, total_bytes }"}</C>.
-              Four searches run at once, the fifth gets a 429. A pattern that never finishes is
-              stopped after 15 seconds.
+              Two searches at a time per visitor and four in all; past that you get a 429. A search
+              that runs too long is stopped after 6 seconds.
             </p>
             <Curl>{`curl -s '${at("/api/hunt")}?q=action%3D%22deny%22&limit=50' | jq .`}</Curl>
           </Endpoint>
@@ -236,11 +236,13 @@ zgrep 'action="deny"' fortios-*`}</Curl>
         </h2>
         <Endpoint method="POST" path="/api/hunt/score">
           <p>
-            Puts a handle on the board: <C>{"{ handle, solved: [ids], powChallenge, powNonce }"}</C>. Get
+            Puts a handle on the board: <C>{"{ handle, answers: {id: answer}, token, powChallenge, powNonce }"}</C>.{" "}
+            <C>token</C> is a random string of at least 16 characters that you keep: the handle
+            belongs to whoever has it. Get
             the challenge from <C>/api/pow-challenge</C> and find a nonce so that
             SHA-256(challenge + nonce) starts with <C>difficulty</C> zero bits, a second or two of
-            CPU. Points are counted on the server from the solved ids, so no, you cannot POST
-            yourself 9000 points.
+            CPU. The server checks every answer again and counts the points itself, so no, you
+            cannot POST yourself 9000 points.
           </p>
         </Endpoint>
       </div>

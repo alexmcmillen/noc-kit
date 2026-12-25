@@ -364,7 +364,7 @@ export default function NetworkStatistics() {
             {(priv.mac_randomized + priv.mac_global).toLocaleString("en-US")}{" "}
             client MACs are randomized: most of you do not trust us with your
             hardware address, which is the correct posture.
-            Meanwhile Hackers On Planet Earth has logged exactly{" "}
+            Meanwhile {event.copy?.ipv6 ?? event.name} has logged exactly{" "}
             {priv.ipv6_sessions.toLocaleString("en-US")} IPv6 sessions. The
             future is evenly distributed except for the address space.
           </p>

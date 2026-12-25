@@ -1,4 +1,5 @@
 import HuntLink from "./hunt-link";
+import { event } from "../../event/config";
 import { useTelemetry } from "../lib/telemetry";
 
 
@@ -199,7 +200,7 @@ export default function WirelessAirspace() {
               unique devices today (since midnight venue time) and since
               power-on. A{" "}
               <span className="font-bold text-red-400">hot</span> AP is carrying
-              more than 50 devices right now: that is the deploy-another-AP
+              more than {event.hotAccessPoint} devices right now: that is the deploy-another-AP
               signal.
             </p>
           )}
@@ -352,8 +353,7 @@ export default function WirelessAirspace() {
           {!final && (
             <> ({w.rogue_aps_unique.toLocaleString("en-US")} in 24h)</>
           )}
-          . It is a hacker
-          conference in midtown Manhattan; this number is a feature.
+          . {event.copy?.airspace ?? "The air is shared with everybody nearby."}
           {w.deauth_24h !== undefined && (
             <>
               {" "}Our APs also logged{" "}

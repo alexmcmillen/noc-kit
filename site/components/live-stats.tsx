@@ -3,7 +3,7 @@ import HuntLink from "./hunt-link";
 import { useTelemetry } from "../lib/telemetry";
 
 import { event } from "../../event/config";
-import { venueOffsetMs } from "../../lib/time";
+import { venueOffsetMs, venueUtcLabel } from "../../lib/time";
 import { fmtBytes, venueTime } from "../lib/format";
 
 const LINK_MBPS = event.uplinkMbps;
@@ -315,7 +315,7 @@ function AttendanceChart({
         </text>
       </svg>
       <p className="mt-1 text-[11px] text-emerald-600">
-        Unique devices per 15 minutes, one line per day, venue time (UTC-4).
+        Unique devices per 15 minutes, one line per day, venue time ({venueUtcLabel()}).
         {final
           ? " The final day glows; earlier days fade. Flat zeros are ingest outages, not empty hallways."
           : " Today glows; history fades. Flat zeros are ingest outages, not empty hallways."}

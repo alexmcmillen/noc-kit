@@ -548,7 +548,7 @@ let virusEvents24 = 0;
 const riskLevels = new Map<string, number>();
 
 /** Per-AP fleet: unique 24h clients and last-seen time, keyed by AP serial. */
-const AP_CAPACITY = 25;
+const AP_CAPACITY = event.accessPointsDeployed ?? Object.keys(event.accessPoints).length;
 const AP_ACTIVE_MS = 15 * 60 * 1000;
 /** An AP counts as online if ANY event names its serial within the hour.
  *  Idle APs still heartbeat via background rogue scans (sndetected/snclosest),

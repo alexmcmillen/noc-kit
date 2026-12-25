@@ -151,7 +151,7 @@ function Board({
                 <p className="text-[11px] text-emerald-600">
                   <HuntLink q={roomQuery(rooms, r.room_key)}>{r.room}</HuntLink>
                   {" · "}
-                  {dayLabel(r.day)} {r.start_local} ET · {r.minutes} min
+                  {dayLabel(r.day)} {r.start_local} · {r.minutes} min
                   {r.persons.length > 0 && (
                     <span className="text-emerald-700">
                       {" · "}
@@ -280,8 +280,8 @@ export default function ScheduleLeaderboard() {
         roaming events rather than counted directly, and the absolute numbers
         move by roughly a third depending on how long we assume a quiet device
         stayed put. The <span className="text-emerald-300">ranking barely
-        moves at all</span>: we tested it and the same talks hold the same
-        places under every assumption we tried. Also worth saying plainly, this
+        moves at all</span>: this was tested on a real conference, and the same talks
+        held the same places under every assumption. Also worth saying plainly, this
         counts devices and not humans. Some of you carry three, plenty of you
         carry none on purpose. {event.copy?.rooms}
       </p>
