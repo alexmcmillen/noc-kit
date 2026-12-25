@@ -4,6 +4,9 @@ name: Keep current
 # Tuesdays, or by hand: also update everything else inside package.json's ranges.
 # An update reaches main, and so the live site, only after every check in ci.yml
 # passed on that exact commit. A run that can't finish opens an issue.
+#
+# The schedule runs only in the repos of the owner named in the first job. In your own
+# copy, start it by hand, or put your name there to let it update your main by itself.
 
 on:
   schedule:
@@ -18,6 +21,7 @@ concurrency:
 jobs:
   propose:
     name: Look for flaws and updates
+    if: github.event_name == 'workflow_dispatch' || github.repository_owner == 'alexmcmillen'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -102,9 +106,10 @@ jobs:
       GH_REPO: ${{ github.repository }}
       FLAWS: ${{ needs.propose.outputs.flaws }}
     steps:
+      # Only an issue this workflow opened: anyone can open one with the same title.
       - run: |
           title="Packages need a look"
           body="The update run stopped, and the live site was left as it was unless the last step says otherwise. Flaws with no fix yet: ${FLAWS:-none}. Details: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          open="$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')"
+          open="$(gh issue list --state open --app github-actions --search "\"$title\" in:title" --json number --jq '.[0].number // empty')"
           if [ -n "$open" ]; then gh issue edit "$open" --body "$body"
           else gh issue create --title "$title" --body "$body" --assignee "$GITHUB_REPOSITORY_OWNER"; fi
