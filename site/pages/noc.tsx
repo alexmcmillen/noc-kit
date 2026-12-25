@@ -565,7 +565,7 @@ export default function Noc() {
               {new URL(event.homeUrl).host.replace(/^www\./, "")}
             </a>
           </p>
-          <p className="mt-2">{event.footer}</p>
+          <p className="mt-2"><RichText text={event.footer} /></p>
         </footer>
       </div>
     </main>
