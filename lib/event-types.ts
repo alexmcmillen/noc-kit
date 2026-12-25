@@ -8,7 +8,7 @@ export type AccessPoint = {
   name: string;
   /** Shorter name for the map, where markers sit close together. */
   label?: string;
-  /** Room shown on the tracker. */
+  /** Room shown on the tracker. "NOC" is never named as the room a device spent most time in. */
   room: string;
   /** Id of a floor in `floors`. */
   floor: string;
