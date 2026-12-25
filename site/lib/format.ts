@@ -2,7 +2,7 @@ import { event } from "../../event/config";
 
 export function fmtBytes(n: number): string {
   for (const [size, unit] of [[1e12, "TB"], [1e9, "GB"], [1e6, "MB"], [1e3, "KB"]] as const)
-    if (n >= size) return `${(n / size).toFixed(1)} ${unit}`;
+    if (n >= size) return `${(n / size).toFixed(size === 1e12 ? 2 : 1)} ${unit}`;
   return `${n} B`;
 }
 

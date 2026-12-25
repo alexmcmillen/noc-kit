@@ -13,6 +13,10 @@ export type BlockManifest = { version: 1; days: BlockDay[] };
 /** Returns a block, still compressed. */
 export type FetchBlock = (file: string) => Promise<Uint8Array | ArrayBuffer>;
 
+/** Blocks fetched ahead of the one being searched, and blocks held in memory. */
+const AHEAD = 3;
+const KEEP = 6;
+
 async function gunzip(data: Uint8Array | ArrayBuffer): Promise<Uint8Array> {
   const stream = new Blob([data as BlobPart])
     .stream()
@@ -24,7 +28,7 @@ export function blockSource(manifest: BlockManifest, fetchBlock: FetchBlock): Lo
   const dec = new TextDecoder();
   // Paging through results comes back to the same block again and again.
   const recent = new Map<string, Promise<Uint8Array>>();
-  const load = (b: Block): Promise<Uint8Array> => {
+  const fetchOne = (b: Block): Promise<Uint8Array> => {
     let hit = recent.get(b.file);
     if (!hit) {
       hit = fetchBlock(b.file).then(gunzip);
@@ -32,7 +36,13 @@ export function blockSource(manifest: BlockManifest, fetchBlock: FetchBlock): Lo
     }
     recent.delete(b.file);
     recent.set(b.file, hit);
-    if (recent.size > 3) recent.delete(recent.keys().next().value!);
+    if (recent.size > KEEP) recent.delete(recent.keys().next().value!);
+    return hit;
+  };
+  const load = (b: Block, next: Block[]): Promise<Uint8Array> => {
+    const hit = fetchOne(b);
+    // A failure further ahead is reported when the search gets there.
+    for (const n of next) fetchOne(n).catch(() => {});
     return hit;
   };
 
@@ -55,9 +65,9 @@ export function blockSource(manifest: BlockManifest, fetchBlock: FetchBlock): Lo
     canReverse: () => true,
 
     async *forward(day, from, to, needle) {
-      for (const b of blocksOf(day)) {
-        if (b.end <= from || b.start >= to) continue;
-        const data = await load(b);
+      const list = blocksOf(day).filter((b) => b.end > from && b.start < to);
+      for (const [i, b] of list.entries()) {
+        const data = await load(b, list.slice(i + 1, i + 1 + AHEAD));
         if (canSkip(data, needle)) {
           yield { text: null, start: Math.max(b.start, from), end: Math.min(b.end, to) };
           continue;
@@ -68,9 +78,9 @@ export function blockSource(manifest: BlockManifest, fetchBlock: FetchBlock): Lo
     },
 
     async *reverse(day, before, needle) {
-      for (const b of blocksOf(day).slice().reverse()) {
-        if (b.start >= before) continue;
-        const data = await load(b);
+      const list = blocksOf(day).filter((b) => b.start < before).reverse();
+      for (const [i, b] of list.entries()) {
+        const data = await load(b, list.slice(i + 1, i + 1 + AHEAD));
         if (canSkip(data, needle)) {
           yield { text: null, start: b.start, end: Math.min(b.end, before) };
           continue;
