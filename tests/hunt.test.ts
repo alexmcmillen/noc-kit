@@ -28,7 +28,7 @@ beforeAll(async () => {
   for (const [stem, lines, gz] of DAYS) {
     const raw = Buffer.from(lines.join("\n") + "\n");
     writeFileSync(join(dir, `${stem}.log${gz ? ".gz" : ""}`), gz ? gzipSync(raw) : raw);
-    const list = [];
+    const list: Array<{ file: string; start: number; end: number; bytes: number }> = [];
     for await (const b of blocksOf((async function* () { for (let i = 0; i < raw.length; i += 777) yield raw.subarray(i, i + 777); })(), 5000)) {
       const file = `${stem}/${list.length}`;
       store.set(file, gzipSync(b.data));

@@ -3,6 +3,7 @@
  * `bun run archive`, except the leaderboard, which lives in D1, and the daily
  * log files, which it hands out from a private R2 bucket.
  */
+import type { D1Database, R2Bucket, R2ObjectBody, RateLimit } from "@cloudflare/workers-types";
 import { Hono, type Context } from "hono";
 import type { LogDay } from "../hunt/engine";
 import { SECURITY_HEADERS, api, type Backend, type Usage } from "../server/api";
@@ -10,7 +11,7 @@ import { ALL_SQL, KEEP_BEST_SQL, TRIM_SQL, fromRow, type StoredRow } from "../se
 import type { TrackIndex, TrackedDevice } from "../server/track";
 
 export type Env = {
-  ASSETS: Fetcher;
+  ASSETS: { fetch(req: Request | string): Promise<Response> };
   DB: D1Database;
   LOGS: R2Bucket;
   /** `npx wrangler secret put NOC_SECRET`, 32 or more random characters. */
@@ -41,9 +42,9 @@ async function download(obj: R2ObjectBody | null, name: string, type: string): P
   const r = obj.range as { offset?: number; length?: number } | undefined;
   const offset = r?.offset ?? 0;
   const length = r?.length ?? obj.size - offset;
-  if (length === obj.size) return new Response(obj.body, { headers });
+  if (length === obj.size) return new Response(obj.body as unknown as ReadableStream, { headers });
   headers.set("Content-Range", `bytes ${offset}-${offset + length - 1}/${obj.size}`);
-  return new Response(obj.body, { status: 206, headers });
+  return new Response(obj.body as unknown as ReadableStream, { status: 206, headers });
 }
 
 function backend(c: Context<{ Bindings: Env }>): Backend {
@@ -68,7 +69,7 @@ function backend(c: Context<{ Bindings: Env }>): Backend {
     async log(name, req) {
       const ranged = /^bytes=\d+-\d*$/.test(req.headers.get("range") ?? "");
       try {
-        const obj = await env.LOGS.get(name, ranged ? { range: req.headers } : undefined);
+        const obj = await env.LOGS.get(name, ranged ? { range: req.headers as never } : undefined);
         return await download(obj, name, name.endsWith(".gz") ? "application/gzip" : "text/plain; charset=utf-8");
       } catch (err) {
         // R2 throws when the range starts after the end of the file.

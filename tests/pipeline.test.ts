@@ -21,7 +21,8 @@ const json = async (name: string) => Bun.file(join(data, name)).json();
 let log = "";
 let t: any;
 let idx: Movements;
-let sched: ScheduleStats & { events: any[] };
+type Counted = ScheduleStats["events"][number] & { devices: number; peak: number; ended: boolean; resolution: string };
+let sched: ScheduleStats & { events: Counted[] };
 let store: TrackStore;
 
 beforeAll(async () => {
