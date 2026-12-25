@@ -189,7 +189,7 @@ zgrep 'action="deny"' fortios-*`}</Curl>
               <p>
                 Finds one device and returns its trail for the{" "}
                 <Link to="/track" className="text-amber-500/90 underline">tracker page</Link>. One
-                device per query: there is no list, no autocomplete, and no way to dump everyone.
+                device per query: there is no list and no autocomplete. The raw logs hold the same trails, for anyone who reads them line by line.
               </p>
               <ul className="ml-4 list-disc space-y-1">
                 <Param name="q">an inside IP, a DHCP device name, or a MAC (with or without separators)</Param>
