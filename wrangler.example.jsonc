@@ -11,7 +11,7 @@
     "directory": "dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api", "/api/*", "/_data/*"]
+    "run_worker_first": true
   },
   "r2_buckets": [{ "binding": "LOGS", "bucket_name": "noc-archive-logs" }],
   "d1_databases": [

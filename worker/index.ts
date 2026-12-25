@@ -116,8 +116,37 @@ app.use("*", async (c, next) => {
 });
 // The files behind the tracker answer through /api/track only, one at a time.
 app.all("/_data/*", (c) => c.json({ error: "no such route" }, 404));
-app.get("/api", (c) => c.env.ASSETS.fetch("https://assets.local/").then((r) => new Response(r.body, r)));
+app.get("/api", async (c) => {
+  const r = await c.env.ASSETS.fetch("https://assets.local/");
+  return new Response(r.body, r);
+});
 app.route("/api", api((c) => backend(c), { maxAge: 300 }));
-app.all("*", (c) => c.env.ASSETS.fetch(c.req.raw).then((r) => new Response(r.body, r)));
+app.all("*", async (c) => {
+  const { pathname } = new URL(c.req.url);
+  const res = await c.env.ASSETS.fetch(c.req.raw);
+  const type = res.headers.get("content-type") ?? "";
+  // A missing file comes back as the front page. For a script or a block that
+  // would be cached as the real thing for a year.
+  if (/^\/(assets|_blocks)\//.test(pathname) && type.startsWith("text/html")) return c.text("not found", 404);
+  if (/^(video|audio)\//.test(type) && c.req.method === "GET") return part(res, c.req.header("range"));
+  return new Response(res.body, res);
+});
+
+/** Static files come whole. Safari only plays a video that can be sent in parts. */
+async function part(res: Response, range = ""): Promise<Response> {
+  const headers = new Headers(res.headers);
+  headers.set("Accept-Ranges", "bytes");
+  const m = /^bytes=(\d*)-(\d*)$/.exec(range);
+  if (!m || res.status !== 200 || (!m[1] && !m[2])) return new Response(res.body, { status: res.status, headers });
+  const all = await res.arrayBuffer();
+  const size = all.byteLength;
+  const from = m[1] ? Number(m[1]) : Math.max(0, size - Number(m[2]));
+  const to = m[1] && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+  headers.delete("ETag");
+  if (from > to) return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}` } });
+  headers.set("Content-Range", `bytes ${from}-${to}/${size}`);
+  headers.set("Content-Length", String(to - from + 1));
+  return new Response(all.slice(from, to + 1), { status: 206, headers });
+}
 
 export default app;

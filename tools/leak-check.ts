@@ -17,7 +17,7 @@ const okMac = /^(00:00:5e:00:53|(00:){5}|(ff:){5}|00:11:22:33:44|a6:11:22:33:44|
 const CHECKS: Array<[string, RegExp, RegExp?]> = [
   ["private key", /-----BEGIN [A-Z ]*PRIVATE KEY-----/g],
   ["token", /\b(gh[pousr]_\w{20,}|sk-[\w-]{20,}|xox[abp]-[\w-]{10,}|AKIA[0-9A-Z]{16}|eyJ[\w-]{10,}\.eyJ[\w-]{10,})\b/g],
-  ["Fortinet serial number", /\b(?:FG|FGT|FP|FS|S1|S2|S4|FW)[0-9A-Z]{4,8}(?:TK|TF|TW|TN)?\d{8}\b/g, /SAMPLE|0{8}/],
+  ["Fortinet serial number", /\b(?:F[0-9A-Z]|S\d)(?=[A-Z]*\d)[0-9A-Z]{14}\b/g, /SAMPLE/],
   ["hardware address", /\b[0-9a-f]{2}(?::[0-9a-f]{2}){5}\b/gi, okMac],
   ["public address", /(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])/g, okIp],
   ["email address", /\b[\w.+-]+@[\w-]+\.[a-z]{2,}\b/gi, /@(example\.|types\/|sha)/i],
