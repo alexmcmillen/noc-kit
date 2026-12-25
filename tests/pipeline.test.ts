@@ -22,7 +22,7 @@ let log = "";
 let t: any;
 let idx: Movements;
 type Counted = ScheduleStats["events"][number] & { devices: number; peak: number; ended: boolean; resolution: string };
-let sched: ScheduleStats & { events: Counted[] };
+let sched: Omit<ScheduleStats, "events"> & { events: Counted[] };
 let store: TrackStore;
 
 beforeAll(async () => {
