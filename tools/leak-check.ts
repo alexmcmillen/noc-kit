@@ -18,7 +18,7 @@ const CHECKS: Array<[string, RegExp, RegExp?]> = [
   ["private key", /-----BEGIN [A-Z ]*PRIVATE KEY-----/g],
   ["token", /\b(gh[pousr]_\w{20,}|github_pat_\w{20,}|glpat-[\w-]{20,}|AIza[\w-]{30,}|zo_sk_[\w-]{10,}|sk-[\w-]{20,}|xox[abp]-[\w-]{10,}|AKIA[0-9A-Z]{16}|eyJ[\w-]{10,}\.eyJ[\w-]{10,})\b/g],
   ["stored password", /\bENC [A-Za-z0-9+/=]{16,}/g],
-  ["filled-in setting", /\b\w*(?:SECRET|MASK_KEY|TOKEN|PASSWORD|API_KEY)\w*\s*[=:]\s*["']?[\w+/-]{16,}/g],
+  ["filled-in setting", /\b\w*(?:SECRET|MASK_KEY|TOKEN|PASSWORD|API_KEY)\w*\s*[=:]\s*["']?[\w+/-]{16,}/g, /0123456789abcdef/],
   ["Fortinet serial number", /\b(?:F[0-9A-Z]|S\d)(?=[A-Z]*\d)[0-9A-Z]{14}\b/g, /SAMPLE/],
   ["hardware address", /\b[0-9a-f]{2}(?:([:-])[0-9a-f]{2})(?:\1[0-9a-f]{2}){4}\b/gi, okMac],
   ["public address", /(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])/g, okIp],

@@ -20,7 +20,7 @@ On the NOC box, with the last logs in:
 bun run archive
 ```
 
-It writes `dist/`. Anywhere else, get the logs first:
+It writes `dist-archive/`, next to the running site and not over it. Anywhere else, get the logs first:
 `bun run fetch-logs https://noc.example.org`.
 
 If the live site already showed final numbers that you want to keep word for
