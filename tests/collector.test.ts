@@ -29,6 +29,12 @@ test("refuses to start with masking on and no key", async () => {
   expect(await new Response(p.stderr).text()).toContain("MASK_KEY");
 });
 
+test("refuses a public address without a list of senders", async () => {
+  const p = start({ MASK_KEY: "0123456789abcdef0123456789abcdef", SYSLOG_HOST: "0.0.0.0", SYSLOG_SENDERS: "" });
+  expect(await p.exited).toBe(1);
+  expect(await new Response(p.stderr).text()).toContain("SYSLOG_SENDERS");
+});
+
 test("takes both framings, drops junk, and stores only masked lines", async () => {
   const p = start({ MASK_KEY: "0123456789abcdef0123456789abcdef" });
   try {
@@ -54,10 +60,16 @@ test("takes both framings, drops junk, and stores only masked lines", async () =
     sock!.flush();
     await Bun.sleep(150);
     sock!.write(framed.subarray(cut));
+    // A forged second line inside one frame, and an administrator logging in.
+    const forged = `<133>date=2030-05-18 n=4 a="x\ndate=2030-05-18 n=5 \u2028 hostname=\"Adas-Laptop\" dhcp_msg=\"Ack\""`;
+    sock!.write(`${Buffer.byteLength(forged)} ${forged}`);
+    sock!.write(`<133>date=2030-05-18 n=6 type="event" subtype="system" logdesc="Admin login failed" user="root"\n`);
     sock!.write(`<133>date=2030-05-18 n=3 end\n`);
     await until(() => stored().includes("n=3"));
     const text = stored();
-    expect(text.trimEnd().split("\n")).toHaveLength(3);
+    expect(text.trimEnd().split("\n")).toHaveLength(4);
+    expect(text).not.toContain("n=6");
+    expect(text).not.toContain("\u2028");
     expect(text).toContain("café");
     expect(text).not.toContain("Adas");
     expect(text).not.toContain("a6:11:22:33:44:55");

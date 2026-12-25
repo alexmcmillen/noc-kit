@@ -9,6 +9,19 @@ export function parseKv(line: string): Record<string, string> {
   return out;
 }
 
+/**
+ * The firewall's own events: logins, configuration changes, VPN users, health
+ * checks that list its weak spots. DHCP leases and load figures come under the
+ * same type, and the dashboard needs those two.
+ */
+export function isAdminEvent(line: string): boolean {
+  if (/\btype="(\w+)"/.exec(line)?.[1] !== "event" || /\bsubtype="([\w-]+)"/.exec(line)?.[1] === "wireless") return false;
+  return !/^[^"]*(?:"[^"]*"[^"]*)*?\b(?:dhcp_msg="|action="perf-stats")/.test(line);
+}
+
+/** Control characters and odd line separators, which could forge a second line. */
+export const oneLine = (raw: string) => raw.replace(/[\u0000-\u001f\u007f\u0085\u2028\u2029]+/g, " ").trim();
+
 /** Locally administered bit: second nibble of the first octet is 2, 6, a, e. */
 export function isRandomizedMac(mac: string): boolean {
   return "26ae".includes(mac.toLowerCase()[1]);

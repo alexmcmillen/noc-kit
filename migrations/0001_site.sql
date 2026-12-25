@@ -4,7 +4,9 @@ CREATE TABLE IF NOT EXISTS scores (
   points INTEGER NOT NULL,
   solved INTEGER NOT NULL,
   ids    TEXT NOT NULL,
-  ts     TEXT NOT NULL
+  ts     TEXT NOT NULL,
+  -- Hash of a random string in the player's browser. Only that browser can raise the score.
+  owner  TEXT
 );
 CREATE TABLE IF NOT EXISTS spent (
   id         TEXT PRIMARY KEY,

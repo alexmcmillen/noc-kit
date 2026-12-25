@@ -7,8 +7,9 @@ import type { D1Database, R2Bucket, R2ObjectBody, RateLimit } from "@cloudflare/
 import { Hono, type Context } from "hono";
 import type { LogDay } from "../hunt/engine";
 import { SECURITY_HEADERS, api, type Backend, type Usage } from "../server/api";
-import { ALL_SQL, KEEP_BEST_SQL, TRIM_SQL, fromRow, type StoredRow } from "../server/scores";
+import { ALL_SQL, KEEP_BEST_SQL, fromRow, type StoredRow } from "../server/scores";
 import type { TrackIndex, TrackedDevice } from "../server/track";
+import { visitor } from "../server/visitor";
 
 export type Env = {
   ASSETS: { fetch(req: Request | string): Promise<Response> };
@@ -28,7 +29,7 @@ async function made(env: Env, path: string): Promise<Response | null> {
   return res.ok && res.headers.get("content-type")?.includes("json") ? res : null;
 }
 const parsed = async <T>(env: Env, path: string) => ((await made(env, path))?.json() ?? null) as Promise<T | null>;
-let index: Promise<TrackIndex | null> | null = null;
+let index: TrackIndex | null = null;
 
 async function download(obj: R2ObjectBody | null, name: string, type: string): Promise<Response | null> {
   if (!obj) return null;
@@ -52,17 +53,14 @@ function backend(c: Context<{ Bindings: Env }>): Backend {
   return {
     json: async (name) => (await made(env, `${name}.json`))?.body ?? null,
     tracker: {
-      index: () => (index ??= parsed<TrackIndex>(env, "track/index.json")),
+      index: async () => (index ??= await parsed<TrackIndex>(env, "track/index.json")),
       device: (mac) => parsed<TrackedDevice>(env, `track/device/${mac.replaceAll(":", "")}.json`),
       merged: (ip) => parsed<TrackedDevice>(env, `track/ip/${ip}.json`),
     },
     scores: {
       all: async () => (await env.DB.prepare(ALL_SQL).all<StoredRow>()).results.map(fromRow),
       async keepBest(r) {
-        await env.DB.batch([
-          env.DB.prepare(KEEP_BEST_SQL).bind(r.handle, r.points, r.solved, JSON.stringify(r.ids), r.ts),
-          env.DB.prepare(TRIM_SQL),
-        ]);
+        await env.DB.prepare(KEEP_BEST_SQL).bind(r.handle, r.points, r.solved, JSON.stringify(r.ids), r.ts, r.owner).run();
       },
     },
     days: async () => (await parsed<LogDay[]>(env, "days.json")) ?? [],
@@ -91,7 +89,7 @@ function backend(c: Context<{ Bindings: Env }>): Backend {
     usage: () => parsed<Usage>(env, "usage.json"),
     async allow(c, what) {
       const limit = what === "score" ? env.SCORE_LIMIT : env.TRACK_LIMIT;
-      return !limit || (await limit.limit({ key: c.req.header("cf-connecting-ip") ?? "?" })).success;
+      return !limit || (await limit.limit({ key: visitor(c.req.header("cf-connecting-ip") ?? "?") })).success;
     },
     async spend(id, expiresAt) {
       const [, put] = await env.DB.batch([

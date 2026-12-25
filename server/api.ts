@@ -3,6 +3,7 @@
  * Cloudflare Workers both serve this; each passes in its own Backend.
  */
 import { Hono, type Context } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { event } from "../event/config";
 import type { HuntParams, HuntResult, LogDay } from "../hunt/engine";
 import { LOG_FILE } from "../lib/log-name";
@@ -28,7 +29,7 @@ export interface Backend {
   log(name: string, req: Request): Promise<Response | null>;
   pcap(name: string, req: Request): Promise<Response | null>;
   /** Left out in the archive, where searches run in the visitor's browser. */
-  hunt?(params: HuntParams): Promise<HuntResult | null>;
+  hunt?(params: HuntParams, c: Context): Promise<HuntResult | null>;
   usage(): Promise<Usage | null>;
   /** False when this visitor should slow down. */
   allow(c: Context, what: "score" | "track"): Promise<boolean>;
@@ -42,6 +43,8 @@ export type ApiOptions = {
   /** How long a browser may keep finished data. 0 while the conference runs. */
   maxAge: number;
 };
+
+const BOARD_MS = 30_000;
 
 export function api(backendOf: (c: Context) => Backend, { maxAge }: ApiOptions): Hono<any> {
   const app = new Hono();
@@ -85,16 +88,23 @@ export function api(backendOf: (c: Context) => Backend, { maxAge }: ApiOptions):
     const b = backendOf(c);
     return c.json(await issue(b.secret(), b.difficulty));
   });
-  app.get("/hunt/leaderboard", async (c) => c.json(leaderboard(await backendOf(c).scores.all())));
-  app.post("/hunt/score", async (c) => {
+  // Finished conferences get few scores and many readers, so the board is kept a moment.
+  let board: { at: number; body: ReturnType<typeof leaderboard> } | null = null;
+  app.get("/hunt/leaderboard", async (c) => {
+    if (!maxAge || !board || Date.now() - board.at > BOARD_MS)
+      board = { at: Date.now(), body: leaderboard(await backendOf(c).scores.all()) };
+    return c.json(board.body);
+  });
+  const small = bodyLimit({ maxSize: 65_536, onError: (c) => c.json({ error: "Too large." }, 413) });
+  app.post("/hunt/score", small, async (c) => {
     const b = backendOf(c);
     if (!(await b.allow(c, "score"))) return slow(c);
-    if (Number(c.req.header("content-length") ?? 0) > 32_768) return c.json({ error: "Too large." }, 413);
     const body = await c.req.json().catch(() => null);
     if (!body || typeof body !== "object") return c.json({ error: "Send JSON." }, 400);
     const refused = await redeem(b.secret(), body.powChallenge, body.powNonce, (id, exp) => b.spend(id, exp));
     if (refused) return c.json({ error: refused }, 400);
-    const result = await claim(b.scores, body.handle, body.solved);
+    const result = await claim(b.scores, body.handle, body.answers, body.token);
+    board = null;
     return c.json(result, "error" in result ? 400 : 200);
   });
 
@@ -137,7 +147,7 @@ export function api(backendOf: (c: Context) => Backend, { maxAge }: ApiOptions):
       cursor: q.cursor || undefined,
       limit: Number(q.limit) || undefined,
       tail: q.tail === "1",
-    });
+    }, c);
     if (!result) return c.json({ error: "too many hunts in flight, try again in a moment" }, 429);
     return c.json(result, "error" in result ? 400 : 200);
   });

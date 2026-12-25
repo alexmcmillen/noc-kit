@@ -20,11 +20,10 @@
  * quiet in between). Idle devices otherwise vanish mid-talk.
  */
 
-import { createReadStream, readdirSync, readFileSync } from "node:fs";
-import { createInterface } from "node:readline";
-import { createGunzip } from "node:zlib";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { event } from "../event/config";
+import { fileLines } from "../lib/lines";
 import { LOG_DIR, LOG_NAME, ROOT, dataFile } from "../lib/paths";
 
 const SCHEDULE = join(ROOT, "event", "schedule.json");
@@ -100,15 +99,6 @@ function loadSchedule(): Ev[] {
     }
   }
   return out.sort((a, b) => a.startMs - b.startMs);
-}
-
-/** Streams a log file, gz-aware, yielding lines. */
-async function* fileLines(path: string): AsyncGenerator<string> {
-  const stream = path.endsWith(".gz")
-    ? createReadStream(path).pipe(createGunzip())
-    : createReadStream(path);
-  const rl = createInterface({ input: stream, crlfDelay: Infinity });
-  for await (const line of rl) yield line;
 }
 
 const RE_DATE = /\bdate=(\d{4}-\d{2}-\d{2})\b/;

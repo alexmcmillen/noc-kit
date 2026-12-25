@@ -1,5 +1,6 @@
 import { beforeEach, expect, test } from "bun:test";
 import { ALL, WAVES } from "../lib/challenges";
+import { visitor } from "../server/visitor";
 import { api, type Backend } from "../server/api";
 import { leadingZeroBits } from "../server/pow";
 import type { ScoreRow } from "../server/scores";
@@ -52,11 +53,12 @@ test("a score needs a fresh proof of work, and shows up on the board", async () 
   const pow = await (await get("/pow-challenge")).json();
   let n = 0;
   while (leadingZeroBits(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pow.challenge + n)))) < pow.difficulty) n++;
-  const id = WAVES[0].challenges[0].id;
+  const { id, hashes } = WAVES[0].challenges[0];
+  hashes.push(new Bun.CryptoHasher("sha256").update("right").digest("hex"));
   const post = () =>
     get("/hunt/score", {
       method: "POST",
-      body: JSON.stringify({ handle: "ada", solved: [id], powChallenge: pow.challenge, powNonce: String(n) }),
+      body: JSON.stringify({ handle: "ada", answers: { [id]: "Right" }, token: "0123456789abcdef", powChallenge: pow.challenge, powNonce: String(n) }),
     });
   expect(await (await post()).json()).toMatchObject({ success: true, solved: 1 });
   expect((await post()).status).toBe(400);
@@ -75,4 +77,18 @@ test("too many requests, unknown routes and broken storage all answer in JSON", 
   const r = await get("/hunt/leaderboard");
   expect(r.status).toBe(500);
   expect(await r.json()).toEqual({ error: "Internal server error" });
+});
+
+test("a large body is refused, with or without its length", async () => {
+  const body = () => new Response("x".repeat(70_000)).body!;
+  expect((await get("/hunt/score", { method: "POST", body: body(), duplex: "half" } as RequestInit)).status).toBe(413);
+  expect((await get("/hunt/score", { method: "POST", body: "x".repeat(70_000), headers: { "Content-Length": "70000" } })).status).toBe(413);
+});
+
+test("limits count one IPv6 home once", () => {
+  expect(visitor("2001:db8:1:2:3:4:5:6")).toBe(visitor("2001:0db8:1:2::9"));
+  expect(visitor("2001:db8::9")).toBe("2001:db8:0:0::/64");
+  expect(visitor("2001:db8:1:3::1")).not.toBe(visitor("2001:db8:1:2::1"));
+  expect(visitor("::ffff:10.20.0.7")).toBe("10.20.0.7");
+  expect(visitor("10.20.0.7")).toBe("10.20.0.7");
 });

@@ -12,5 +12,5 @@ const quote = (s: string) => `'${s.replaceAll("'", "''")}'`;
 const rows = new Database(dataFile("site.sqlite"), { readonly: true }).query(ALL_SQL).all() as StoredRow[];
 for (const r of rows)
   console.log(
-    `INSERT OR REPLACE INTO scores (handle, points, solved, ids, ts) VALUES (${quote(r.handle)}, ${r.points}, ${r.solved}, ${quote(r.ids)}, ${quote(r.ts)});`,
+    `INSERT OR REPLACE INTO scores (handle, points, solved, ids, ts, owner) VALUES (${quote(r.handle)}, ${r.points}, ${r.solved}, ${quote(r.ids)}, ${quote(r.ts)}, ${r.owner ? quote(r.owner) : "NULL"});`,
   );

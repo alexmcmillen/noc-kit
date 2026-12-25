@@ -168,7 +168,6 @@ for (let t = from, n = 0; t < to; t += 5 * MIN, n++) {
 
 // Lines the sample hunt asks about. See event/challenges.ts.
 const dayOne = dayStarts[0];
-log(dayOne + 317 * MIN + 7_000, "warning", `logid="0100032002" type="event" subtype="system" level="alert" vd="root" logdesc="Admin login failed" sn="0" user="toaster" ui="ssh(10.20.0.99)" method="ssh" srcip=10.20.0.99 dstip=10.20.0.1 action="login" status="failed" reason="name_invalid" msg="Administrator toaster login failed from ssh(10.20.0.99) because of invalid user name"`);
 log(dayOne + 1711 * MIN + 41_000, "warning", `logid="0720018432" type="utm" subtype="anomaly" eventtype="anomaly" level="alert" vd="root" severity="critical" srcip=198.51.100.23 srccountry="Netherlands" dstip=203.0.113.1 srcintf="${event.wanInterface}" sessionid=0 action="clear_session" proto=6 service="tcp/31337" count=4096 attack="tcp_syn_flood" srcport=31337 dstport=31337 attackid=100663396 policyid=1 crlevel="critical" msg="anomaly: tcp_syn_flood, 4097 > threshold 2000, repeats 4096 times"`);
 log(dayOne + 402 * MIN + 12_000, "notice", `logid="1501054802" type="utm" subtype="dns" eventtype="dns-response" level="notice" vd="root" policyid=1 sessionid=${session++} srcip=10.20.0.42 srcport=40404 srcintf="${SSID}" dstip=192.0.2.53 dstport=53 dstintf="wan1" proto=17 profile="default" xid=1337 qname="who-unplugged-it.example" qtype="TXT" qclass="IN" msg="Domain is monitored" action="pass" catdesc="Unrated"`);
 
@@ -177,7 +176,7 @@ const days = new Map<string, string[]>();
 for (const l of lines) {
   const day = new Date(l.ts).toISOString().slice(0, 10);
   const list = days.get(day) ?? [];
-  list.push(event.privacy.maskDevices ? maskLine(l.text, SAMPLE_KEY) : l.text);
+  list.push(event.privacy.maskDevices ? maskLine(l.text, SAMPLE_KEY, event.networks) : l.text);
   days.set(day, list);
 }
 mkdirSync(LOG_DIR, { recursive: true });

@@ -962,7 +962,7 @@ export default function NetworkStatistics() {
         </div>
       )}
 
-      {social && (social.dating.length > 0 || social.adult.length > 0) && (
+      {event.privacy.socialPanel && social && (social.dating.length > 0 || social.adult.length > 0) && (
         <div>
           <H>💕 Hacker social preferences</H>
           <div className="grid gap-8 md:grid-cols-2">

@@ -1,6 +1,6 @@
 /** Starts the real live server on the sample conference. */
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ROOT } from "../lib/paths";
@@ -61,10 +61,28 @@ test("tracker, and a score that survives", async () => {
   let n = 0;
   while (leadingZeroBits(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pow.challenge + n)))) < pow.difficulty) n++;
   const send = () =>
-    fetch(`${base}/api/hunt/score`, { method: "POST", body: JSON.stringify({ handle: "ada", solved: ["c1", "c2"], powChallenge: pow.challenge, powNonce: String(n) }) });
+    fetch(`${base}/api/hunt/score`, { method: "POST", body: JSON.stringify({ handle: "ada", answers: { c1: "patchbay-core", c2: "patchbay", c4: "wrong" }, token: "0123456789abcdef", powChallenge: pow.challenge, powNonce: String(n) }) });
   expect((await send()).status).toBe(200);
   expect((await send()).status).toBe(400);
   expect((await json("/api/hunt/leaderboard")).top).toMatchObject([{ handle: "ada", solved: 2 }]);
+});
+test("one visitor can't hold every search slot", async () => {
+  const q = `${base}/api/hunt?mode=regex&q=${encodeURIComponent("^(([^ ]+ ?)+)+$#")}`;
+  const codes = await Promise.all([1, 2, 3, 4].map(() => fetch(q).then((r) => r.status)));
+  expect(codes.filter((c) => c === 429).length).toBeGreaterThanOrEqual(2);
+  expect((await json("/api/hunt?q=x&tail=1")).error).toBeUndefined();
+}, 25_000);
+test("archive files left in dist are not served", async () => {
+  const dir = join(ROOT, "dist", "_data", "test");
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "x.json"), "every-device");
+  try {
+    for (const p of ["/_data/test/x.json", "/%5fdata/test/x.json", "//_data/test/x.json", "/a/../_data/test/x.json", "/a/%2e%2e%2f_data/test/x.json"])
+      expect(await (await fetch(base + p)).text()).not.toContain("every-device");
+    expect((await fetch(`${base}/%zz`)).status).toBe(404);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
 });
 test("nothing outside the site is served", async () => {
   for (const p of ["/..%2f..%2fetc/passwd", "/%2e%2e/package.json", "/.env", "/data/site.sqlite", "/api/logs/..%2fsite.sqlite"]) {

@@ -30,6 +30,7 @@ export const event: EventConfig = {
   insideNetworks: ["10.20.", "10.30."],
   wanInterface: "wan1",
   wiredInterface: "wired",
+  networks: ["patchbay"],
   hotAccessPoint: 20,
 
   privacy: {
@@ -37,6 +38,7 @@ export const event: EventConfig = {
     publishLogs: true,
     tracker: true,
     socialPanel: false,
+    adminEvents: false,
   },
 
   floors: [

@@ -41,10 +41,11 @@ export const hunt: Hunt = {
           id: "c3",
           points: 10,
           tier: "easy",
-          prompt: "Somebody tried to log in to the firewall with a kitchen appliance for a user name. Which one?",
-          hint: "status=\"failed\"",
+          prompt: "The access points hear other people's networks too. Who makes the neighbours' radios?",
+          hint: "manuf=, in a line with rogue-ap-detected.",
           hashes: [
-            "b84b0faf393e0c0ca2f76a6095fad0d7e7a0a127b5e9cd5c43b0727d7fef6c19"
+            "0035798b6fcc91ec2e50cca40e547a50ad1d89daca3911150421aaf551800e43",
+            "081ef88c6df02e2a840c75ec8390925952e6e5b164a3aa9cb46b8a5d383d0a29"
           ]
         },
         {

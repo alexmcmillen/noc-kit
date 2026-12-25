@@ -8,11 +8,13 @@ import RichText from "./rich-text";
 
 /**
  * Hunt challenges: a scavenger hunt over the raw dataset. Answers are SHA-256
- * hashes in the page itself, so reversing one is also a solve. Points are
- * attested by the browser and counted again on the server from the solved ids.
+ * hashes in the page itself, so reversing one is also a solve. The server checks
+ * every answer again before it counts.
  */
 
 const STORE_KEY = `${hunt.storagePrefix}-solved`;
+const ANSWERS_KEY = `${hunt.storagePrefix}-answers`;
+const TOKEN_KEY = `${hunt.storagePrefix}-token`;
 const HANDLE_KEY = `${hunt.storagePrefix}-handle`;
 const OPEN_KEY = `${hunt.storagePrefix}-open`;
 const CLAIMED_KEY = `${hunt.storagePrefix}-claimed`;
@@ -133,10 +135,21 @@ async function solvePow(challenge: string, difficulty: number): Promise<string> 
   }
 }
 
+/** Proves that a handle on the board is this browser's. */
+function playerToken(): string {
+  let t = localStorage.getItem(TOKEN_KEY);
+  if (!t) {
+    t = crypto.randomUUID();
+    localStorage.setItem(TOKEN_KEY, t);
+  }
+  return t;
+}
+
 type Leader = { handle: string; points: number; solved: number; ts: string };
 
 export default function HuntChallenges() {
   const [solved, setSolved] = useState<Set<string>>(new Set());
+  const [answers, setAnswers] = useState<Record<string, string>>({});
   const [inputs, setInputs] = useState<Record<string, string>>({});
   const [wrong, setWrong] = useState<Record<string, boolean>>({});
   const [openHints, setOpenHints] = useState<Set<string>>(new Set());
@@ -157,6 +170,7 @@ export default function HuntChallenges() {
     try {
       const raw = localStorage.getItem(STORE_KEY);
       if (raw) setSolved(new Set(JSON.parse(raw)));
+      setAnswers(JSON.parse(localStorage.getItem(ANSWERS_KEY) ?? "{}"));
       const h = localStorage.getItem(HANDLE_KEY);
       if (h) setHandle(h);
       if (localStorage.getItem(OPEN_KEY) === "1") setOpenPanel(true);
@@ -190,16 +204,19 @@ export default function HuntChallenges() {
       if (c.hashes.includes(h)) {
         const next = new Set(solved);
         next.add(c.id);
+        const given = { ...answers, [c.id]: guess };
         setSolved(next);
+        setAnswers(given);
         setWrong((w) => ({ ...w, [c.id]: false }));
         try {
           localStorage.setItem(STORE_KEY, JSON.stringify([...next]));
+          localStorage.setItem(ANSWERS_KEY, JSON.stringify(given));
         } catch {}
       } else {
         setWrong((w) => ({ ...w, [c.id]: true }));
       }
     },
-    [inputs, solved],
+    [answers, inputs, solved],
   );
 
   const open = WAVES.filter((w) => boardOpen.has(w.n) || opens(w, solved));
@@ -208,6 +225,8 @@ export default function HuntChallenges() {
   const visiblePoints = pointsFor(openIds);
   const score = pointsFor(openIds.filter((id) => solved.has(id)));
   const unclaimed = Math.max(0, score - claimed);
+  // Solved in an older version of this page, which kept the tick but not the answer.
+  const retype = openIds.filter((id) => solved.has(id) && !answers[id]);
 
   const submitScore = useCallback(async () => {
     if (!handle.trim() || solved.size === 0) {
@@ -229,7 +248,8 @@ export default function HuntChallenges() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           handle,
-          solved: [...solved],
+          answers,
+          token: playerToken(),
           powChallenge: pow.challenge,
           powNonce: nonce,
         }),
@@ -251,7 +271,7 @@ export default function HuntChallenges() {
       setSubmitState("error");
       setSubmitMsg("Network hiccup. Try again.");
     }
-  }, [handle, solved]);
+  }, [answers, handle, solved]);
 
   const tierColor = (t: Challenge["tier"]) =>
     t === "easy"
@@ -396,13 +416,15 @@ export default function HuntChallenges() {
                     : `solved by ${solveCounts[c.id]}`}
                 </span>
                 {done && (
-                  <span className="font-bold text-emerald-300">✓ solved</span>
+                  <span className="font-bold text-emerald-300">
+                    ✓ solved{!answers[c.id] && ", type it once more to claim it"}
+                  </span>
                 )}
               </div>
               <p className="text-xs leading-relaxed text-emerald-300">
                 {linkPcaps(c.prompt)}
               </p>
-              {!done && (
+              {(!done || !answers[c.id]) && (
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <input
                     value={inputs[c.id] ?? ""}
@@ -490,9 +512,10 @@ export default function HuntChallenges() {
             </p>
           )}
           <p className="mt-2 text-[11px] text-emerald-700">
-            Submitting burns a ~2s proof-of-work. The server recomputes your
-            points from solved IDs, but the whole thing is client-attested:
-            if you cheat, cheat with style.
+            Submitting burns a ~2s proof-of-work, and the server checks every
+            answer again. The handle belongs to this browser from then on.
+            {retype.length > 0 &&
+              ` ${retype.length} of yours were solved before this page kept answers. Type those once more to claim them.`}
           </p>
         </div>
         <div>

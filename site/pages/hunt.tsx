@@ -28,7 +28,7 @@ const QUICK_FILTERS: Array<{ label: string; q: string; mode?: Mode; hint: string
   { label: "dhcp leases", q: 'dhcp_msg="Ack"', hint: "hostname + IP handouts" },
   { label: "rogue APs", q: "rogue-ap-", hint: "neighbouring/rogue radios" },
   { label: "gate knocks", q: 'subtype="local"', hint: "traffic aimed at the firewall itself" },
-  { label: "admin logins", q: 'action="login"', hint: "logins to the gate" },
+  ...(event.privacy.adminEvents ? [{ label: "admin logins", q: 'action="login"', hint: "logins to the gate" }] : []),
   { label: "app control", q: 'subtype="app-ctrl"', hint: "identified applications" },
   { label: "web filter", q: 'subtype="webfilter"', hint: "categorized web requests" },
   { label: "utm blocks", q: 'utmaction="block"', hint: "blocked by a security profile" },

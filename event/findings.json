@@ -1,13 +1,13 @@
 {
   "entries": [
     {
-      "id": "toaster",
-      "ts": "2030-05-18T18:17:07Z",
+      "id": "unplugged",
+      "ts": "2030-05-18T19:42:12Z",
       "tag": "shame",
-      "title": "Somebody tried to log in to the firewall as toaster",
-      "body": "One attempt over SSH, from inside the building. There is no toaster account. There is no toaster.",
-      "hunt": "user=\"toaster\"",
-      "hunt_label": "the failed login"
+      "title": "Somebody asked the internet who unplugged it",
+      "body": "One lookup, for a text record, at a name that doesn't exist. The internet did not know either.",
+      "hunt": "who-unplugged-it",
+      "hunt_label": "the lookup"
     },
     {
       "id": "flood",

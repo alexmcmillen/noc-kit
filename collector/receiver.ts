@@ -14,8 +14,9 @@
  * the raw logs into telemetry.json for the dashboard. Log files older than yesterday are gzipped
  * in place (the live analyzer only reads today and yesterday).
  *
- * With privacy.maskDevices on, device names and hardware addresses are replaced
- * before a line is written, so no unmasked copy is ever stored.
+ * With privacy.maskDevices on, names and hardware addresses are replaced before
+ * a line is written, so no unmasked copy is ever stored. With
+ * privacy.adminEvents off, the firewall's own logins and changes are not stored.
  */
 
 import {
@@ -23,6 +24,7 @@ import {
   createWriteStream,
   mkdirSync,
   readdirSync,
+  statSync,
   unlinkSync,
   type WriteStream,
 } from "node:fs";
@@ -30,14 +32,22 @@ import { join } from "node:path";
 import { createGzip } from "node:zlib";
 import { pipeline } from "node:stream/promises";
 import { event } from "../event/config";
+import { isAdminEvent, oneLine } from "../lib/fortios";
 import { LOG_DIR, ROOT } from "../lib/paths";
 import { maskLine } from "./mask";
 
 const PORT = Number(process.env.SYSLOG_PORT ?? 5140);
 /** Interface to listen on. Set it to the box's NOC address, not 0.0.0.0. */
 const HOST = process.env.SYSLOG_HOST ?? "127.0.0.1";
-/** Comma separated addresses allowed to send. Empty allows any. */
-const SENDERS = (process.env.SYSLOG_SENDERS ?? "").split(",").filter(Boolean);
+/** Comma separated addresses allowed to send. Needed unless HOST is this machine itself. */
+const SENDERS = (process.env.SYSLOG_SENDERS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+if (!SENDERS.length && !/^(127\.|::1$|localhost$)/.test(HOST)) {
+  console.error("[syslog] Set SYSLOG_SENDERS to the firewall's address. Otherwise anyone who reaches this port can write to your public logs.");
+  process.exit(1);
+}
+const MAX_CONNECTIONS = 32;
+/** Stops storing for the day after this much, so a flood can't fill the disk. */
+const MAX_DAY_BYTES = Number(process.env.LOG_MAX_DAY_GB || 20) * 1e9;
 const MAX_LINE = 8 * 1024;
 const MAX_BUFFER = 64 * 1024;
 /** 0 keeps every day. Logs are the archive, so nothing is deleted by default. */
@@ -59,7 +69,8 @@ if (event.privacy.maskDevices && MASK_KEY.length < 32) {
   process.exit(1);
 }
 
-const stats = { accepted: 0, rejected: 0, connections: 0 };
+const stats = { accepted: 0, rejected: 0, withheld: 0, connections: 0 };
+let open = 0;
 
 const SYSLOG_RE = /^<\d{1,3}>/;
 
@@ -73,26 +84,42 @@ function logFilePath(): string {
 
 let stream: WriteStream | null = null;
 let streamPath = "";
+let dayBytes = 0;
 
 function appendLine(line: string) {
   const path = logFilePath();
   if (!stream || streamPath !== path) {
     stream?.end();
     stream = createWriteStream(path, { flags: "a" });
+    // A full disk must not stop the collector. The next line opens a new stream.
+    stream.on("error", (err) => {
+      console.error("[syslog] cannot write:", err.message);
+      stream = null;
+    });
     streamPath = path;
+    dayBytes = statSync(path, { throwIfNoEntry: false })?.size ?? 0;
   }
+  if (dayBytes > MAX_DAY_BYTES) {
+    stats.rejected++;
+    return;
+  }
+  dayBytes += Buffer.byteLength(line) + 1;
   stream.write(line + "\n");
 }
 
 function handleLine(raw: string) {
-  const line = Buffer.from(raw, "latin1").toString("utf8").trim();
+  const line = oneLine(Buffer.from(raw, "latin1").toString("utf8"));
   if (!line) return;
   if (line.length > MAX_LINE || !SYSLOG_RE.test(line)) {
     stats.rejected++;
     return;
   }
+  if (!event.privacy.adminEvents && isAdminEvent(line)) {
+    stats.withheld++;
+    return;
+  }
   stats.accepted++;
-  appendLine(event.privacy.maskDevices ? maskLine(line, MASK_KEY) : line);
+  appendLine(event.privacy.maskDevices ? maskLine(line, MASK_KEY, event.networks) : line);
 }
 
 /**
@@ -125,18 +152,19 @@ function drainBuffer(buf: string): string {
   }
 }
 
-type ConnData = { buf: string; junk: number };
+type ConnData = { buf: string; junk: number } | undefined;
 
 Bun.listen<ConnData>({
   hostname: HOST,
   port: PORT,
   socket: {
     open(socket) {
-      if (SENDERS.length && !SENDERS.includes(socket.remoteAddress)) {
+      if (open >= MAX_CONNECTIONS || (SENDERS.length && !SENDERS.includes(socket.remoteAddress.replace(/^::ffff:/, "")))) {
         stats.rejected++;
         socket.end();
         return;
       }
+      open++;
       stats.connections++;
       socket.data = { buf: "", junk: 0 };
     },
@@ -156,7 +184,9 @@ Bun.listen<ConnData>({
       if (socket.data.junk > 50) socket.end();
     },
     close(socket) {
-      if (socket.data?.buf) drainBuffer(socket.data.buf + "\n");
+      if (!socket.data) return;
+      open--;
+      if (socket.data.buf) drainBuffer(socket.data.buf + "\n");
     },
     error() {},
   },
@@ -286,7 +316,7 @@ compressOldLogs().catch(() => {});
 
 setInterval(() => {
   console.log(
-    `[syslog] accepted=${stats.accepted} rejected=${stats.rejected} conns=${stats.connections}`,
+    `[syslog] accepted=${stats.accepted} rejected=${stats.rejected} withheld=${stats.withheld} conns=${stats.connections}`,
   );
 }, 10 * 60 * 1000);
 

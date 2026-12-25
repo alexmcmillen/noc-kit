@@ -23,7 +23,6 @@
  */
 
 import {
-  createReadStream,
   mkdirSync,
   readFileSync,
   readdirSync,
@@ -32,10 +31,9 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { promises as dns } from "node:dns";
-import { createInterface } from "node:readline";
-import { createGunzip } from "node:zlib";
 import { event } from "../event/config";
 import { isDefaultName, parseKv } from "../lib/fortios";
+import { fileLines } from "../lib/lines";
 import { DATA_DIR, LOG_DIR, LOG_NAME, dataFile } from "../lib/paths";
 import { venueMidnight } from "../lib/time";
 
@@ -706,20 +704,14 @@ let deauthHour = 0;
 const sessionCum = new Map<string, { sent: number; rcvd: number }>();
 
 for (const file of files) {
-  const rl = createInterface({
-    input: file.endsWith(".gz")
-      ? createReadStream(file).pipe(createGunzip())
-      : createReadStream(file, { encoding: "utf8" }),
-    crlfDelay: Infinity,
-  });
-  for await (const line of rl) {
+  for await (const line of fileLines(file)) {
     if (!line) continue;
     const kv = parseKv(line);
     if (!kv.date || !kv.time) continue;
 
     const ts = Date.parse(`${kv.date}T${kv.time}${kv.tz ?? "Z"}`);
     // Social tallies are all-time, so they collect before the 24h cutoff skip.
-    if (kv.catdesc && kv.catdesc !== "N/A") {
+    if (event.privacy.socialPanel && kv.catdesc && kv.catdesc !== "N/A") {
       const socialHost =
         kv.subtype === "dns" && kv.qname
           ? kv.qname.replace(/\.$/, "").toLowerCase()
@@ -978,7 +970,7 @@ for (const file of files) {
             bump(win.vpnBytes, vpn, bytes || 1);
             noteHint(`bypass|${vpn}`, `app="${kv.app}"`);
           }
-          const social = matchApp(SOCIAL_APPS, kv.app);
+          const social = event.privacy.socialPanel && matchApp(SOCIAL_APPS, kv.app);
           if (social) bump(win.socialBytes, social, bytes || 1);
         }
 
@@ -1669,11 +1661,14 @@ for (const day of Object.keys(socialHist)) {
     }
   }
 }
-const socialOut = {
-  since: Object.keys(socialHist).sort()[0] ?? null,
-  dating: socialRows(datingAll),
-  adult: socialRows(adultAll),
-};
+// Off means not published at all, not just hidden on the page.
+const socialOut = event.privacy.socialPanel
+  ? {
+      since: Object.keys(socialHist).sort()[0] ?? null,
+      dating: socialRows(datingAll),
+      adult: socialRows(adultAll),
+    }
+  : { since: null, dating: [], adult: [] };
 
 /**
  * AP fleet vs capacity. "hot" flags an active AP with too many unique

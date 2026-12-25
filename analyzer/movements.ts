@@ -10,13 +10,12 @@
  * query to one device, so there is no way to list devices.
  */
 
-import { createReadStream, readdirSync } from "node:fs";
-import { createInterface } from "node:readline";
-import { createGunzip } from "node:zlib";
+import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { event } from "../event/config";
 import type { AccessPoint } from "../lib/event-types";
 import { isDefaultName, isRandomizedMac } from "../lib/fortios";
+import { fileLines } from "../lib/lines";
 import { LOG_DIR, LOG_NAME, dataFile } from "../lib/paths";
 import { venueDate } from "../lib/time";
 
@@ -24,24 +23,15 @@ const DHCP_NAMES = dataFile("dhcp-names.json");
 const OUT_MOVEMENTS = dataFile("movements.json");
 const AP_META: Record<string, AccessPoint> = event.accessPoints;
 
-/** Streams a log file, gz-aware, yielding lines. */
-async function* fileLines(path: string): AsyncGenerator<string> {
-  const stream = path.endsWith(".gz")
-    ? createReadStream(path).pipe(createGunzip())
-    : createReadStream(path);
-  const rl = createInterface({ input: stream, crlfDelay: Infinity });
-  for await (const line of rl) yield line;
-}
-
 const RE_DATE = /\bdate=(\d{4}-\d{2}-\d{2})\b/;
 const RE_TIME = /\btime=(\d{2}:\d{2}:\d{2})\b/;
 const RE_SN = /\bsn="([^"]+)"/;
-const RE_STAMAC = /\bstamac="([^"]+)"/;
+const RE_STAMAC = /\bstamac="((?:[0-9a-f]{2}:){5}[0-9a-f]{2})"/i;
 const RE_SIGNAL = /\bsignal=(-?\d+)\b/;
 const RE_SRCIP = /\bsrcip=(\d+\.\d+\.\d+\.\d+)\b/;
 const RE_APSN = /\bapsn="([^"]+)"/;
 const RE_RADIOBAND = /\bradioband="([^"]+)"/;
-const RE_DHCP_MAC = /\bmac="([0-9A-Fa-f:]+)"/;
+const RE_DHCP_MAC = /\bmac="((?:[0-9a-f]{2}:){5}[0-9a-f]{2})"/i;
 const RE_DHCP_IP = /\bip=(\d+\.\d+\.\d+\.\d+)\b/;
 const RE_DHCP_HOST = /\bhostname="([^"]*)"/;
 
@@ -180,7 +170,7 @@ async function main() {
     for await (const line of fileLines(join(LOG_DIR, f))) {
       if (line.includes('subtype="wireless"')) {
         const mac = RE_STAMAC.exec(line)?.[1];
-        if (!mac || mac === "N/A") continue;
+        if (!mac) continue;
         const sn = RE_SN.exec(line)?.[1];
         if (!sn || sn === "N/A" || !AP_META[sn]) continue;
         const ts = lineTs(line);
@@ -240,9 +230,11 @@ async function main() {
     distinct_aps: number;
     segments: Segment[];
   };
-  const devices: Record<string, Device> = {};
-  const byIp: Record<string, { mac: string; lease_ts: number }> = {};
-  const byName: Record<string, string[]> = {};
+  // Plain dictionaries: a device can be named "constructor".
+  const dict = <T>(): Record<string, T> => Object.create(null);
+  const devices = dict<Device>();
+  const byIp = dict<{ mac: string; lease_ts: number }>();
+  const byName = dict<string[]>();
 
   for (const [mac, obs] of obsByMac) {
     const segments = collapse(obs, bandsByMacSn.get(mac) ?? new Map());
@@ -299,8 +291,8 @@ async function main() {
     segments: Segment[];
     reassigned: boolean;
   };
-  const identities: Record<string, Identity> = {};
-  const identityByMac: Record<string, string> = {};
+  const identities = dict<Identity>();
+  const identityByMac = dict<string>();
   // Bucket by the venue's calendar date. An evening session can cross UTC
   // midnight, which would overcount the days a device was present.
   const dayKey = venueDate;

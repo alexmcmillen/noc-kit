@@ -75,7 +75,7 @@ export type HuntResult = { error: string } | HuntPage;
 export type HuntLimits = { scanBudget: number; timeBudgetMs: number };
 export const SERVER_LIMITS: HuntLimits = {
   scanBudget: 192 * 1024 * 1024,
-  timeBudgetMs: 9_000,
+  timeBudgetMs: 4_000,
 };
 /** Small slices, so the page shows progress and "stop" works at once. */
 export const BROWSER_LIMITS: HuntLimits = {

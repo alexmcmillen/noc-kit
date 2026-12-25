@@ -53,6 +53,7 @@ test("the final numbers agree with the raw lines", () => {
   const clients = new Set(forward.map((l) => /\bsrcmac="([^"]+)"/.exec(l)![1]));
   expect(t.totals.clients_total).toBe(clients.size);
   expect(t.daybook).toHaveLength(2);
+  expect(t.social).toEqual({ since: null, dating: [], adult: [] });
   expect(t.daybook_peak_attendance).toBeGreaterThan(10);
 });
 
@@ -111,7 +112,7 @@ test("the sample hunt can be solved from the sample logs", () => {
   const answers = [
     f(/devname="([^"]+)"/),
     f(/ ssid="(patchbay)"/),
-    f(/user="([^"]+)" ui="ssh/),
+    f(/manuf="([^"]+)"/),
     f(/dhcp_msg="Ack".* lease=(\d+)/),
     /dstport=(\d+)/.exec(flood)![1],
     /qname="([^"]+)"/.exec(txt)![1],

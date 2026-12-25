@@ -86,6 +86,8 @@ export type EventConfig = {
   wanInterface: string;
   /** Wired client interface, if there is one, as in srcintf=. */
   wiredInterface?: string;
+  /** Your own network names. Masking replaces every other one, because phones are often named after people. */
+  networks?: string[];
   /** More than this many devices in 15 minutes marks an access point as hot. */
   hotAccessPoint: number;
 
@@ -99,8 +101,14 @@ export type EventConfig = {
     publishLogs: boolean;
     /** true: serve the device tracker at /track. */
     tracker: boolean;
-    /** true: show the dating and adult site totals. */
+    /** true: count and publish the dating and adult site totals. */
     socialPanel: boolean;
+    /**
+     * true: also store and publish the firewall's own events, which say who
+     * logs in to it, from where, and what they change. Leave it off while the
+     * firewall is in use.
+     */
+    adminEvents: boolean;
   };
 
   floors: Floor[];

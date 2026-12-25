@@ -4,7 +4,7 @@
  *   bun run archive
  *
  * Reads the daily logs (data/logs, or NOC_LOGS) and event/, builds the pages in
- * archive mode, and writes everything to dist/. Run it on the NOC box, or
+ * archive mode, and writes everything to dist-archive/. Run it on the NOC box, or
  * anywhere after `bun run fetch-logs https://noc.example.org`.
  */
 import { createReadStream, cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -22,7 +22,8 @@ const BLOCK_BYTES = 8 * 1024 * 1024;
 const MAX_FILES = 20_000;
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 
-const DIST = join(ROOT, "dist");
+/** Not dist/: that is the live site's, and this holds files only the Worker may read. */
+const DIST = join(ROOT, "dist-archive");
 const DATA = join(DIST, "_data");
 const WORK = join(ROOT, ".archive");
 const NOINDEX = process.env.NOINDEX === "1";
@@ -73,8 +74,8 @@ async function main() {
   rmSync(WORK, { recursive: true, force: true });
   mkdirSync(WORK, { recursive: true });
 
-  // The pages first: this empties dist/.
-  await run(["bun", "run", "vite", "build"], { VITE_NOC_ARCHIVE: "1", NODE_ENV: "production" });
+  // The pages first: this empties the folder.
+  await run(["bun", "run", "vite", "build", "--outDir", "dist-archive"], { VITE_NOC_ARCHIVE: "1", NODE_ENV: "production" });
   for (const d of ["track/device", "track/ip", "pcaps"]) mkdirSync(join(DATA, d), { recursive: true });
 
   // The numbers. event/final/telemetry.json, when it is there, wins: it is
