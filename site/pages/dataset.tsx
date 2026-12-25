@@ -156,11 +156,11 @@ export default function Dataset() {
         </p>
         <pre className="overflow-x-auto border border-emerald-900/60 bg-black/40 p-3 text-[11px] leading-relaxed text-emerald-400">
 {`# grab a day
-curl -LO ${event.siteUrl}/api/logs/${files[0]?.name ?? "fortios-YYYY-MM-DD.log.gz"}
+curl -LO ${location.origin}/api/logs/${files[0]?.name ?? "fortios-YYYY-MM-DD.log.gz"}
 
 # grab everything, and go on where it stopped if the wifi drops
-curl -s ${event.siteUrl}/api/logs | jq -r '.files[].name' | \\
-  xargs -I{} curl -C - -LO ${event.siteUrl}/api/logs/{}
+curl -s ${location.origin}/api/logs | jq -r '.files[].name' | \\
+  xargs -I{} curl -C - -LO ${location.origin}/api/logs/{}
 
 # search what you took
 zgrep 'action="deny"' fortios-*.log.gz | head`}

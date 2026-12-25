@@ -74,8 +74,6 @@ export type EventConfig = {
   endsAt: string;
   /** IANA name, for example "America/New_York". Clock changes are handled. */
   timeZone: string;
-  /** Address of this site, without a slash at the end. */
-  siteUrl: string;
   /** The conference's own site. */
   homeUrl: string;
   scheduleUrl?: string;
