@@ -1,0 +1,41 @@
+{
+  "name": "noc-kit",
+  "private": true,
+  "version": "0.1.0",
+  "description": "A conference NOC in public: FortiGate logs in, a live dashboard, a log search and a scavenger hunt out.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "sample": "bun sample/generate.ts",
+    "analyze": "bun analyzer/analyze.ts --final && bun analyzer/schedule-stats.ts --final && bun analyzer/movements.ts",
+    "collect": "bun collector/receiver.ts",
+    "build": "vite build",
+    "start": "bun server/live.ts",
+    "demo": "bun run sample && bun run analyze && bun run build && bun run start",
+    "archive": "bun archive/build.ts",
+    "fetch-logs": "bun archive/fetch-logs.ts",
+    "export-scores": "bun archive/export-scores.ts",
+    "challenge": "bun tools/challenge.ts",
+    "leak-check": "bun tools/leak-check.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "hono": "^4.13.23",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/bun": "1.4.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "wrangler": "^4.177.0"
+  }
+}

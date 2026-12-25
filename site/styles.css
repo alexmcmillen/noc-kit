@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+html {
+  color-scheme: dark;
+  background: #050a06;
+}
+body {
+  margin: 0;
+}
+button,
+summary {
+  cursor: pointer;
+}

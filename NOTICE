@@ -1,0 +1,6 @@
+noc-kit
+Copyright 2026 the noc-kit authors
+
+FortiGate, FortiOS, FortiAP and FortiGuard are trademarks of Fortinet, Inc.
+noc-kit reads logs in the FortiOS format. It is not made, endorsed or supported
+by Fortinet.

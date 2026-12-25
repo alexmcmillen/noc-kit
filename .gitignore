@@ -1,0 +1,10 @@
+node_modules/
+dist/
+data/
+.archive/
+.wrangler/
+.dev.vars
+.env
+scores.sql
+*.log
+*.log.gz

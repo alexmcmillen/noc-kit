@@ -1,0 +1,22 @@
+{
+  "entries": [
+    {
+      "id": "toaster",
+      "ts": "2030-05-18T18:17:07Z",
+      "tag": "shame",
+      "title": "Somebody tried to log in to the firewall as toaster",
+      "body": "One attempt over SSH, from inside the building. There is no toaster account. There is no toaster.",
+      "hunt": "user=\"toaster\"",
+      "hunt_label": "the failed login"
+    },
+    {
+      "id": "flood",
+      "ts": "2030-05-19T17:31:41Z",
+      "tag": "fame",
+      "title": "4,096 packets to port 31337",
+      "body": "The firewall counted every one of them and let none through.",
+      "hunt": "tcp_syn_flood",
+      "hunt_label": "the flood the firewall reported"
+    }
+  ]
+}

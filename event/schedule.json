@@ -1,0 +1,252 @@
+{
+ "schedule": {
+  "conference": {
+   "title": "Patch Bay 2030",
+   "time_zone_name": "America/New_York",
+   "days": [
+    {
+     "index": 1,
+     "date": "2030-05-18",
+     "rooms": {
+      "Main Hall": [
+       {
+        "id": 1,
+        "guid": "00000000-0000-4000-8000-000000000001",
+        "date": "2030-05-18T10:00:00-04:00",
+        "start": "10:00",
+        "duration": "00:50",
+        "room": "Main Hall",
+        "title": "Opening: One Cable at a Time",
+        "type": "Talk",
+        "track": "Network",
+        "persons": [
+         {
+          "public_name": "Ada Sample"
+         }
+        ],
+        "url": "https://www.example.org/schedule/1"
+       },
+       {
+        "id": 2,
+        "guid": "00000000-0000-4000-8000-000000000002",
+        "date": "2030-05-18T11:00:00-04:00",
+        "start": "11:00",
+        "duration": "00:50",
+        "room": "Main Hall",
+        "title": "Things the Firewall Saw Last Night",
+        "type": "Talk",
+        "track": "Network",
+        "persons": [
+         {
+          "public_name": "Rook Example"
+         }
+        ],
+        "url": "https://www.example.org/schedule/2"
+       },
+       {
+        "id": 7,
+        "guid": "00000000-0000-4000-8000-000000000007",
+        "date": "2030-05-18T14:00:00-04:00",
+        "start": "14:00",
+        "duration": "00:50",
+        "room": "Main Hall",
+        "title": "Name Servers I Have Known",
+        "type": "Talk",
+        "track": "Network",
+        "persons": [
+         {
+          "public_name": "Ada Sample"
+         },
+         {
+          "public_name": "Mock Turtle"
+         }
+        ],
+        "url": "https://www.example.org/schedule/7"
+       },
+       {
+        "id": 8,
+        "guid": "00000000-0000-4000-8000-000000000008",
+        "date": "2030-05-18T16:00:00-04:00",
+        "start": "16:00",
+        "duration": "00:50",
+        "room": "Main Hall",
+        "title": "A Short History of the Beige Box",
+        "type": "Talk",
+        "track": "History",
+        "persons": [
+         {
+          "public_name": "Rook Example"
+         }
+        ],
+        "url": "https://www.example.org/schedule/8"
+       }
+      ],
+      "Workshop Room": [
+       {
+        "id": 3,
+        "guid": "00000000-0000-4000-8000-000000000003",
+        "date": "2030-05-18T11:00:00-04:00",
+        "start": "11:00",
+        "duration": "01:50",
+        "room": "Workshop Room",
+        "title": "Crimp Your First Connector",
+        "type": "Workshop",
+        "track": "Hardware",
+        "persons": [
+         {
+          "public_name": "Tilde Placeholder"
+         }
+        ],
+        "url": "https://www.example.org/schedule/3"
+       }
+      ],
+      "Library": [
+       {
+        "id": 4,
+        "guid": "00000000-0000-4000-8000-000000000004",
+        "date": "2030-05-18T10:00:00-04:00",
+        "start": "10:00",
+        "duration": "08:00",
+        "room": "Library",
+        "title": "Quiet Reading and Loud Keyboards",
+        "type": "Village",
+        "track": "Village",
+        "persons": [],
+        "url": "https://www.example.org/schedule/4"
+       }
+      ],
+      "Hack Lounge": [
+       {
+        "id": 5,
+        "guid": "00000000-0000-4000-8000-000000000005",
+        "date": "2030-05-18T12:00:00-04:00",
+        "start": "12:00",
+        "duration": "06:00",
+        "room": "Hack Lounge",
+        "title": "Soldering for Everyone",
+        "type": "Village",
+        "track": "Village",
+        "persons": [],
+        "url": "https://www.example.org/schedule/5"
+       }
+      ],
+      "Lockpick Table": [
+       {
+        "id": 6,
+        "guid": "00000000-0000-4000-8000-000000000006",
+        "date": "2030-05-18T12:00:00-04:00",
+        "start": "12:00",
+        "duration": "06:00",
+        "room": "Lockpick Table",
+        "title": "Open This Padlock",
+        "type": "Village",
+        "track": "Village",
+        "persons": [],
+        "url": "https://www.example.org/schedule/6"
+       }
+      ]
+     }
+    },
+    {
+     "index": 2,
+     "date": "2030-05-19",
+     "rooms": {
+      "Main Hall": [
+       {
+        "id": 9,
+        "guid": "00000000-0000-4000-8000-000000000009",
+        "date": "2030-05-19T10:00:00-04:00",
+        "start": "10:00",
+        "duration": "00:50",
+        "room": "Main Hall",
+        "title": "Radio Without Fear",
+        "type": "Talk",
+        "track": "Radio",
+        "persons": [
+         {
+          "public_name": "Tilde Placeholder"
+         }
+        ],
+        "url": "https://www.example.org/schedule/9"
+       },
+       {
+        "id": 12,
+        "guid": "00000000-0000-4000-8000-000000000012",
+        "date": "2030-05-19T13:00:00-04:00",
+        "start": "13:00",
+        "duration": "00:50",
+        "room": "Main Hall",
+        "title": "Ask the NOC Anything",
+        "type": "Panel",
+        "track": "Network",
+        "persons": [
+         {
+          "public_name": "Ada Sample"
+         },
+         {
+          "public_name": "Rook Example"
+         },
+         {
+          "public_name": "Mock Turtle"
+         }
+        ],
+        "url": "https://www.example.org/schedule/12"
+       },
+       {
+        "id": 13,
+        "guid": "00000000-0000-4000-8000-000000000013",
+        "date": "2030-05-19T16:00:00-04:00",
+        "start": "16:00",
+        "duration": "00:50",
+        "room": "Main Hall",
+        "title": "Closing: Who Unplugged It",
+        "type": "Talk",
+        "track": "Network",
+        "persons": [
+         {
+          "public_name": "Ada Sample"
+         }
+        ],
+        "url": "https://www.example.org/schedule/13"
+       }
+      ],
+      "Workshop Room": [
+       {
+        "id": 10,
+        "guid": "00000000-0000-4000-8000-000000000010",
+        "date": "2030-05-19T11:00:00-04:00",
+        "start": "11:00",
+        "duration": "01:50",
+        "room": "Workshop Room",
+        "title": "Read a Packet by Hand",
+        "type": "Workshop",
+        "track": "Network",
+        "persons": [
+         {
+          "public_name": "Mock Turtle"
+         }
+        ],
+        "url": "https://www.example.org/schedule/10"
+       }
+      ],
+      "Library": [
+       {
+        "id": 11,
+        "guid": "00000000-0000-4000-8000-000000000011",
+        "date": "2030-05-19T10:00:00-04:00",
+        "start": "10:00",
+        "duration": "06:00",
+        "room": "Library",
+        "title": "Quiet Reading and Loud Keyboards",
+        "type": "Village",
+        "track": "Village",
+        "persons": [],
+        "url": "https://www.example.org/schedule/11"
+       }
+      ]
+     }
+    }
+   ]
+  }
+ }
+}
