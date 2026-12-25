@@ -122,7 +122,9 @@ app.get("/api", async (c) => {
 });
 app.route("/api", api((c) => backend(c), { maxAge: 300 }));
 app.all("*", async (c) => {
-  const { pathname } = new URL(c.req.url);
+  const pathname = decoded(new URL(c.req.url).pathname);
+  // The route above matches one spelling of the address. This catches the rest.
+  if (/(^|\/)_data(\/|$)/.test(pathname)) return c.json({ error: "no such route" }, 404);
   const res = await c.env.ASSETS.fetch(c.req.raw);
   const type = res.headers.get("content-type") ?? "";
   // A missing file comes back as the front page. For a script or a block that
@@ -131,6 +133,14 @@ app.all("*", async (c) => {
   if (/^(video|audio)\//.test(type) && c.req.method === "GET") return part(res, c.req.header("range"));
   return new Response(res.body, res);
 });
+
+function decoded(path: string): string {
+  try {
+    return decodeURIComponent(path).replace(/\\/g, "/");
+  } catch {
+    return path;
+  }
+}
 
 /** Static files come whole. Safari only plays a video that can be sent in parts. */
 async function part(res: Response, range = ""): Promise<Response> {
