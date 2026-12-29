@@ -42,8 +42,10 @@ test("search, and paging on from a cursor", async () => {
   expect(two.matches).toHaveLength(3);
   expect(two.matches[0].text).not.toBe(one.matches[2].text);
 });
+/** Slow on every line. Bun 1.5 sees through nested repeats like (a+)+ and answers those at once. */
+const ENDLESS = ".*.*.*.*#$";
 test("a pattern that never ends is stopped, and the site keeps answering", async () => {
-  const slow = fetch(`${base}/api/hunt?mode=regex&q=${encodeURIComponent("^(([^ ]+ ?)+)+$#")}`);
+  const slow = fetch(`${base}/api/hunt?mode=regex&q=${encodeURIComponent(ENDLESS)}`);
   expect((await fetch(`${base}/api/telemetry`)).status).toBe(200);
   expect((await slow).status).toBe(400);
 }, 25_000);
@@ -67,7 +69,7 @@ test("tracker, and a score that survives", async () => {
   expect((await json("/api/hunt/leaderboard")).top).toMatchObject([{ handle: "ada", solved: 2 }]);
 });
 test("one visitor can't hold every search slot", async () => {
-  const q = `${base}/api/hunt?mode=regex&q=${encodeURIComponent("^(([^ ]+ ?)+)+$#")}`;
+  const q = `${base}/api/hunt?mode=regex&q=${encodeURIComponent(ENDLESS)}`;
   const codes = await Promise.all([1, 2, 3, 4].map(() => fetch(q).then((r) => r.status)));
   expect(codes.filter((c) => c === 429).length).toBeGreaterThanOrEqual(2);
   expect((await json("/api/hunt?q=x&tail=1")).error).toBeUndefined();
